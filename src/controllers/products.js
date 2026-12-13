@@ -9,35 +9,19 @@ export const GetProducts = asyncHandler(async (req, res) => {
     badge,
     search,
     sortBy,
-    page = 1,
-    limit = 10,
   } = req.query;
 
-  // Customer-ka waxaa loo soo celinayaa oo keliya
-  // products stock-koodu ka weyn yahay 0
+  // Only products with available stock
   const query = {
     stock: { $gt: 0 },
   };
 
-  // =========================
   // Category Filter
-  // =========================
   if (category && category.toLowerCase() !== "all") {
     query.category = category;
   }
 
-  // =========================
   // Price Filter
-  // =========================
-  // Product-ku wuxuu yeelan karaa units kala duwan
-  //
-  // Tusaale:
-  // Mid-mid = $1
-  // Half    = $15
-  // Kiish   = $28
-  //
-  // Haddii units jiraan, waxaan raadineynaa
-  // unit kasta qiimihiisa.
   if (minPrice || maxPrice) {
     const min = minPrice ? Number(minPrice) : 0;
     const max = maxPrice ? Number(maxPrice) : Infinity;
@@ -62,16 +46,12 @@ export const GetProducts = asyncHandler(async (req, res) => {
     ];
   }
 
-  // =========================
   // Badge Filter
-  // =========================
   if (badge && badge.toLowerCase() !== "all") {
     query.badge = badge;
   }
 
-  // =========================
   // Search
-  // =========================
   if (search) {
     query.$and = [
       {
@@ -93,9 +73,7 @@ export const GetProducts = asyncHandler(async (req, res) => {
     ];
   }
 
-  // =========================
   // Sort
-  // =========================
   let sort = {};
 
   switch (sortBy) {
@@ -123,29 +101,15 @@ export const GetProducts = asyncHandler(async (req, res) => {
       sort = { createdAt: -1 };
   }
 
-  // =========================
-  // Pagination
-  // =========================
-  const currentPage = Number(page);
-  const perPage = Number(limit);
-  const skip = (currentPage - 1) * perPage;
-
-  const totalProducts = await Product.countDocuments(query);
-
+  // Get ALL matching products
   const products = await Product.find(query)
     .populate("category", "name")
-    .sort(sort)
-    .skip(skip)
-    .limit(perPage);
+    .sort(sort);
 
-  // =========================
   // Response
-  // =========================
   res.status(200).json({
     success: true,
-    page: currentPage,
-    totalPages: Math.ceil(totalProducts / perPage),
-    totalProducts,
+    totalProducts: products.length,
     count: products.length,
     products,
   });
